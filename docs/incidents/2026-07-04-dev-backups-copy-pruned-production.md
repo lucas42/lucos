@@ -43,7 +43,7 @@
 | 2026-11-22 ~18:05 | Ad-hoc `prune-backups` rerun: clean, 1 instance pruned (on aurora) |
 | 2026-11-22 18:11:39 | `prune-backups` healthy; dashboard 56/56 |
 | 2026-11-22 after 18:11 | lucas42 supplies the dev container's full timestamped log (exact time not recorded): 14 sessions since 07-04, covering every lucas42/lucos_backups#365 failure date. The actor is confirmed |
-| 2026-11-23 04:49 | First scheduled `prune-backups` run with the dev copy stopped, as a check that the incident is over. **Pending: to be recorded before this report is finalised** |
+| 2026-11-23 04:55:04 | First scheduled `prune-backups` run with the dev copy stopped succeeds: Loganne records "403 backups pruned", the same count as the ordinary one-cohort runs on 11-20 and 11-24. There is no `prune-backups` alert between the 11-22 18:11 recovery and 2026-11-30. Every later run recorded in Loganne succeeded (11-24 403, 11-27 681, 11-28 807, 11-29 403, 11-30 403). The 11-27 and 11-28 counts are higher, most likely because they caught up the 11-25 and 11-26 runs, which fell inside the 2026-11-25 estate outage (inferred from timing, not checked against the retention ladder). The run's own container log and the router's user-agent record for that morning weren't captured before later restarts cleared them, so the absence of the dev copy that day rests on the outcome (a clean run), not on direct traffic evidence |
 
 ---
 
