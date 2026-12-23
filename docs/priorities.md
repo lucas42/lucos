@@ -2,20 +2,13 @@
 
 High-level guidance for prioritising work across lucos repositories. Agents should consult this file when setting the Priority field during triage.
 
-**Last updated**: 2026-12-11
+**Last updated**: 2026-12-23
 
 ---
 
 ## Active priorities (in order)
 
-### 1. Dependency updates that land on their own (`stale-dependabot-prs`)
-
-The `stale-dependabot-prs` check in `lucos_repos` (red when any Dependabot PR has been open more than 6 hours unmerged) flaps often, and its causes are varied. Fixing it is the top priority, from two angles:
-
-- **Keeping software up to date automatically.** A Dependabot update should go from opened to merged without a human or agent stepping in. That covers anything that stalls or strands a Dependabot PR: auto-merge workflow races, CI failures that nothing re-runs, pre-release or genuinely breaking upstream versions, and Dependabot entries that silently stop producing updates or never cover a manifest at all.
-- **Reducing alert fatigue.** The check, and the monitoring alerts it feeds, should only fire on something that needs acting on, rather than emailing on every transient stall.
-
-Issues that progress either angle should be Priority = High.
+There are currently no active priorities. lucas42 plans to set new ones after Christmas 2026.
 
 ---
 
