@@ -29,7 +29,7 @@ The likely cause is a dashboard tab on a slow connection. Monitoring queues ever
 | 13:05:24 | A dashboard tab opens a live update stream |
 | 13:11 | First slow checks: monitoring logs a burst of failures, and failed requests start to appear in the router log |
 | 13:14–13:21 | Worst period for users: between 40 and 154 failed requests a minute in the router log |
-| 13:18:56 | First alert, for `lucos_campaigns`. Another 10 systems alert at about 13:22 |
+| 13:18:56 | First alert, for `lucos_campaigns`. Another 10 systems alert by about 13:23 (Loganne received some of these late, so exact times are uncertain) |
 | 13:19:41 | The router closes the 13:05 stream after 60 seconds without data. It had delivered 10 MB |
 | 13:20:07–13:23:21 | Three more dashboard streams open. The last delivers only 0.4 MB before it ends at 13:32:02 |
 | 13:28:30 | The last alert clears, but the host is still overloaded |
