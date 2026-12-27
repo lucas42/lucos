@@ -16,7 +16,7 @@ Source issue: lucas42/lucos_monitoring#355
 
 lucos_monitoring grew to about 2.9 GB of avalon's 7.8 GB of memory. The host had to swap so much that its single disk couldn't keep up, and requests to services on it were slow or timed out for about 24 minutes. Restarting lucos_monitoring fixed it within two minutes.
 
-The likely cause is a dashboard tab on a slow connection. Monitoring queues every dashboard update in memory for each open tab, with no limit. A long queue also holds up updates to every other tab. Local tests with the real code reproduced both effects, and they fit the production logs. This isn't confirmed for production, because monitoring's memory wasn't inspected before the restart.
+The likely cause is a dashboard tab on a slow connection. Monitoring queued every dashboard update in memory for each open tab, with no limit. A long queue also held up updates to every other tab. Local tests with the real code reproduced both effects, and they fit the production logs. This isn't confirmed for production, because monitoring's memory wasn't inspected before the restart. A fix went live the same afternoon.
 
 ---
 
@@ -41,6 +41,7 @@ The likely cause is a dashboard tab on a slow connection. Monitoring queues ever
 | 13:33:54 | An open dashboard tries to reconnect during the restart and gets a 502. It makes no more stream requests |
 | 13:35:31 | Load down to 5. Monitoring steady at about 190 MB |
 | 13:37 | All 65 systems healthy. Incident resolved |
+| 15:22:46 | The fix goes live. In production, a client that never reads is now dropped after about 63 seconds |
 
 ---
 
@@ -48,21 +49,23 @@ The likely cause is a dashboard tab on a slow connection. Monitoring queues ever
 
 ### Stage 1: an unlimited queue for each open tab
 
-Each open dashboard has its own process in lucos_monitoring, which sends updates to the browser. Three things combined:
+Each open dashboard has its own process in lucos_monitoring, which sends updates to the browser. At the time, three things combined:
 
-1. **A send can wait forever.** There's no timeout when the browser stops reading.
-2. **New updates keep queuing meanwhile.** lucas42/lucos_monitoring#347 made monitoring discard out-of-date updates waiting to be rendered, but not those waiting to be sent. The unlimited send queue is older than that change, and its review didn't spot it.
-3. **Each queued update is large.** The page is 137 KB, but takes about 2.1 MB in the format it's queued in.
+1. **A send could wait forever.** There was no timeout when the browser stopped reading.
+2. **New updates kept queuing meanwhile.** lucas42/lucos_monitoring#347 made monitoring discard out-of-date updates waiting to be rendered, but not those waiting to be sent. The unlimited send queue is older than that change, and its review didn't spot it.
+3. **Each queued update was large.** The page is 137 KB, but took about 2.1 MB in the format it was queued in.
 
 In a local test with the real code and 250 updates, a client that read normally left nothing queued and used a steady 30 MB. A client that never read left 231 updates queued and used 511 MB, still rising. At the usual 1.4 updates a second, that's up to about 2.5 GB in 15 minutes. That upper limit is for a tab that never reads. The 13:05 tab was still reading, but one reading at 12 KB/s would queue only slightly less.
 
 The tab opened at 13:05 was probably on a slow connection. It took 16 seconds to load the page and its small files, several minutes before avalon had any problem. The dashboard is also known to have been open on a slow connection at around this time, though not at exactly which times.
 
+The live update stream needs no login, so before the fix anyone could have caused the same problem on purpose by opening a connection and not reading from it. Nothing suggests that happened here. The fix covers that case too.
+
 ### Stage 2: one tab's queue held up all the others
 
 The slow tab doesn't explain everything by itself. The router log shows that monitoring had stopped sending to the 13:05 tab, not that the tab had stopped reading. Tabs opened later received heartbeats but almost no updates. Monitoring only sends a heartbeat when a tab has nothing queued, so updates were barely reaching those tabs.
 
-A second local test found a likely reason. Before each update, monitoring checks that every tab's process is still running. When a tab has a long queue, Erlang's memory clean-up of that queue can take seconds, and the check waits for it. Nobody gets updates in the meantime.
+A second local test found a likely reason. Before each update, monitoring checks that every tab's process is still running. When a tab had a long queue, Erlang's memory clean-up of that queue could take seconds, and the check waited for it. Nobody got updates in the meantime.
 
 The test had one tab reading at 12 KB/s and one healthy tab, with updates sent about seven times faster than in production:
 
@@ -71,7 +74,7 @@ The test had one tab reading at 12 KB/s and one healthy tab, with updates sent a
 | Plenty | 3.3 seconds | 110 normally, 61 at worst |
 | 400 MB, then swap | 3.0 seconds | 110 normally, 24 at worst |
 
-The clean-up also needs a lot of extra memory while it runs. In the test, memory allocated by monitoring jumped from 1.1 GB to as much as 3.3 GB.
+The clean-up also needed a lot of extra memory while it ran. In the test, memory allocated by monitoring jumped from 1.1 GB to as much as 3.3 GB.
 
 The process that renders updates can also build up its own queue while it's held up, but that's too small to explain the memory. In a separate test, 500 updates waiting there used about 40 MB, and they cleared in 65 milliseconds once it was free. Rendering an update took about 29 milliseconds, so slow rendering isn't a likely cause of the memory use. That was measured on a machine that wasn't swapping, so slow rendering on avalon may still have been part of why updates stopped.
 
@@ -89,7 +92,7 @@ Alert emails did get through: the mail log shows 22 sent, matching the 11 alerts
 
 ### Stage 5: an open dashboard didn't recover after the restart
 
-A tab that was open during the restart got a 502 when it tried to reconnect. Browsers don't retry a live stream after an error response, so it stopped updating. It made no more stream requests before the page was next loaded at 13:43. The page doesn't say when its connection is lost: statuses look current until their data is more than 5 minutes old.
+A tab that was open during the restart got a 502 when it tried to reconnect. Browsers don't retry a live stream after an error response, so it stopped updating. The page now reconnects by itself. The old tab made no more stream requests before the page was next loaded at 13:43. The page doesn't say when its connection is lost: statuses look current until their data is more than 5 minutes old.
 
 ---
 
@@ -106,9 +109,9 @@ A tab that was open during the restart got a 502 when it tried to reconnect. Bro
 
 | Action | Issue / PR | Status |
 |---|---|---|
-| Send each dashboard tab only the newest update, share one copy between tabs, and disconnect tabs that stop reading. Tested locally: 20 stalled tabs peak at 33 MB, and a slow tab no longer holds up a healthy one | lucas42/lucos_monitoring#355 | Open |
-| Make the dashboard reconnect by itself after an error response | lucas42/lucos_monitoring#355 | Open |
-| Limit lucos_monitoring to 1 GB of memory, including swap | lucas42/lucos_monitoring#355 | Open |
+| Send each dashboard tab only the newest update, share one copy between tabs, and disconnect tabs that stop reading. Tested locally: 20 stalled tabs peak at 33 MB, and a slow tab no longer holds up a healthy one | lucas42/lucos_monitoring#355 | Done |
+| Make the dashboard reconnect by itself after an error response | lucas42/lucos_monitoring#355 | Done |
+| Limit lucos_monitoring to 1 GB of memory, including swap | lucas42/lucos_monitoring#355 | Done |
 | Decide whether the dashboard should say when it has lost its connection | lucas42/lucos_monitoring#356 | Open |
 | Alert when avalon spends sustained time stalled on memory | lucas42/lucos_docker_health#147 | Open |
 | Add "what limits this queue when the reader is slow or stops?" to code review checks | lucos_claude_config commit 1a90d0e | Done |
