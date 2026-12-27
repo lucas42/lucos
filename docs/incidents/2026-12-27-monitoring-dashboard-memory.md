@@ -73,6 +73,8 @@ The test had one tab reading at 12 KB/s and one healthy tab, with updates sent a
 
 The clean-up also needs a lot of extra memory while it runs. In the test, memory allocated by monitoring jumped from 1.1 GB to as much as 3.3 GB.
 
+The process that renders updates can also build up its own queue while it's held up, but that's too small to explain the memory. In a separate test, 500 updates waiting there used about 40 MB, and they cleared in 65 milliseconds once it was free. Rendering an update took about 29 milliseconds, so slow rendering isn't a likely cause either.
+
 **What's inferred:** on avalon, the clean-up had to read gigabytes back from a busy spinning disk, so it could have taken minutes rather than seconds. That would explain why monitoring went silent, and why it was still using 2.9 GB at 13:32:43, long after the 13:05 stream closed. In the local tests, memory was released within 10 seconds of the slow tab closing, so the long delay itself hasn't been reproduced.
 
 ### Stage 3: one container could slow the whole host
