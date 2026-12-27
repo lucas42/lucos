@@ -54,13 +54,13 @@ Each open dashboard has its own process in lucos_monitoring, which sends updates
 2. **New updates keep queuing meanwhile.** lucas42/lucos_monitoring#347 made monitoring discard out-of-date updates waiting to be rendered, but not those waiting to be sent. The unlimited send queue is older than that change, and its review didn't spot it.
 3. **Each queued update is large.** The page is 137 KB, but takes about 2.1 MB in the format it's queued in.
 
-In a local test with the real code and 250 updates, a client that read normally left nothing queued and used a steady 30 MB. A client that never read left 231 updates queued and used 511 MB, still rising. At the usual 1.4 updates a second, that's about 2.5 GB in 15 minutes.
+In a local test with the real code and 250 updates, a client that read normally left nothing queued and used a steady 30 MB. A client that never read left 231 updates queued and used 511 MB, still rising. At the usual 1.4 updates a second, that's up to about 2.5 GB in 15 minutes. That upper limit is for a tab that never reads. The 13:05 tab was still reading, but one reading at 12 KB/s would queue only slightly less.
 
 The tab opened at 13:05 was probably on a slow connection. It took 16 seconds to load the page and its small files, several minutes before avalon had any problem. The dashboard is also known to have been open on a slow connection at around this time, though not at exactly which times.
 
 ### Stage 2: one tab's queue held up all the others
 
-The slow tab doesn't explain everything by itself. The router log shows that monitoring had stopped sending to the 13:05 tab, not that the tab had stopped reading. Tabs opened later received heartbeats but almost no updates. Monitoring only sends a heartbeat when a tab has nothing queued, so updates weren't reaching those tabs at all.
+The slow tab doesn't explain everything by itself. The router log shows that monitoring had stopped sending to the 13:05 tab, not that the tab had stopped reading. Tabs opened later received heartbeats but almost no updates. Monitoring only sends a heartbeat when a tab has nothing queued, so updates were barely reaching those tabs.
 
 A second local test found a likely reason. Before each update, monitoring checks that every tab's process is still running. When a tab has a long queue, Erlang's memory clean-up of that queue can take seconds, and the check waits for it. Nobody gets updates in the meantime.
 
@@ -73,7 +73,7 @@ The test had one tab reading at 12 KB/s and one healthy tab, with updates sent a
 
 The clean-up also needs a lot of extra memory while it runs. In the test, memory allocated by monitoring jumped from 1.1 GB to as much as 3.3 GB.
 
-The process that renders updates can also build up its own queue while it's held up, but that's too small to explain the memory. In a separate test, 500 updates waiting there used about 40 MB, and they cleared in 65 milliseconds once it was free. Rendering an update took about 29 milliseconds, so slow rendering isn't a likely cause either.
+The process that renders updates can also build up its own queue while it's held up, but that's too small to explain the memory. In a separate test, 500 updates waiting there used about 40 MB, and they cleared in 65 milliseconds once it was free. Rendering an update took about 29 milliseconds, so slow rendering isn't a likely cause of the memory use. That was measured on a machine that wasn't swapping, so slow rendering on avalon may still have been part of why updates stopped.
 
 **What's inferred:** on avalon, the clean-up had to read gigabytes back from a busy spinning disk, so it could have taken minutes rather than seconds. That would explain why monitoring went silent, and why it was still using 2.9 GB at 13:32:43, long after the 13:05 stream closed. In the local tests, memory was released within 10 seconds of the slow tab closing, so the long delay itself hasn't been reproduced.
 
