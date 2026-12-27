@@ -49,12 +49,14 @@ The likely cause is a dashboard tab on a slow connection. Monitoring queues ever
 Each open dashboard has its own process in lucos_monitoring, which sends updates to the browser. Three things combined:
 
 1. **A send can wait forever.** There's no timeout when the browser stops reading.
-2. **New updates keep queuing meanwhile.** lucas42/lucos_monitoring#347 discards out-of-date updates waiting to be rendered, but not those waiting to be sent.
+2. **New updates keep queuing meanwhile.** lucas42/lucos_monitoring#347 made monitoring discard out-of-date updates waiting to be rendered, but not those waiting to be sent. The unlimited send queue is older than that change, and its review didn't spot it.
 3. **Each queued update is large.** The page is 137 KB, but takes about 2.1 MB in the format it's queued in.
 
 In a local test with the real code and 250 updates, a client that read normally left nothing queued and used a steady 30 MB. A client that never read left 231 updates queued and used 511 MB, still rising. At the usual 1.4 updates a second, that's about 2.5 GB in 15 minutes.
 
 The tab opened at 13:05 had received about 75 updates by the time it was closed, where about 1,200 would be expected. Its connection was therefore far too slow to keep up. Why it was slow isn't known.
+
+**One thing isn't explained.** In the local test, the memory was released within seconds of the client disconnecting. In production, monitoring was still using about 2.9 GB at 13:32:43, 41 seconds after the last slow stream closed at 13:32:02. The later tabs explain why memory stayed high until then, but not after. The heavy swapping may have delayed the clean-up, but that wasn't checked.
 
 ### Stage 2: one container could slow the whole host
 
@@ -80,7 +82,7 @@ Alert emails did get through: the mail log shows 22 sent, matching the 11 alerts
 
 | Action | Issue / PR | Status |
 |---|---|---|
-| Limit what's queued for each dashboard tab, and disconnect tabs that stop reading | lucas42/lucos_monitoring#355 | Open |
+| Send each dashboard tab only the newest update, share one copy between tabs, and disconnect tabs that stop reading. Tested locally: 20 stalled tabs peak at 33 MB | lucas42/lucos_monitoring#355 | Open |
 
 **Considered and not filed:** a memory limit on the lucos_monitoring container. It would have confined this to one restart, but the fix above removes the known cause, and a limit set too low would restart monitoring during a real incident.
 
