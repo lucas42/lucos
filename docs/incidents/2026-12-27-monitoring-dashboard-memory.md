@@ -36,7 +36,9 @@ The likely cause is a dashboard tab on a slow connection. Monitoring queues ever
 | 13:29 | SRE investigates after commands on avalon hang. Load is falling from about 25, which looks like recovery |
 | 13:31:30 | Load is back up to 32, and tasks are waiting on the disk 98% of the time |
 | 13:32 | 24 of 65 systems have checks failing. lucos_monitoring identified as the largest user of memory |
+| 13:32:20 | Another dashboard stream opens |
 | 13:33:34 | lucos_monitoring restarted |
+| 13:33:54 | An open dashboard tries to reconnect during the restart and gets a 502. It makes no more stream requests |
 | 13:35:31 | Load down to 5. Monitoring steady at about 190 MB |
 | 13:37 | All 65 systems healthy. Incident resolved |
 
@@ -54,9 +56,9 @@ Each open dashboard has its own process in lucos_monitoring, which sends updates
 
 In a local test with the real code and 250 updates, a client that read normally left nothing queued and used a steady 30 MB. A client that never read left 231 updates queued and used 511 MB, still rising. At the usual 1.4 updates a second, that's about 2.5 GB in 15 minutes.
 
-The tab opened at 13:05 had received about 75 updates by the time it was closed, where about 1,200 would be expected. Its connection was therefore far too slow to keep up. Why it was slow isn't known.
+The tab opened at 13:05 had received about 75 updates by the time the router closed its stream, where about 1,200 would be expected. Its connection was therefore far too slow to keep up. Why it was slow isn't known.
 
-**One thing isn't explained.** In the local test, the memory was released within seconds of the client disconnecting. In production, monitoring was still using about 2.9 GB at 13:32:43, 41 seconds after the last slow stream closed at 13:32:02. The later tabs explain why memory stayed high until then, but not after. The heavy swapping may have delayed the clean-up, but that wasn't checked.
+**One thing isn't explained.** In the local test, the memory was released within seconds of the client disconnecting. In production, monitoring was still using about 2.9 GB at 13:32:43, although the last long-running stream had closed at 13:32:02. A new stream opened at 13:32:20, but updates queued since then would add only about 70 MB. The heavy swapping may have delayed the clean-up, but that wasn't checked.
 
 ### Stage 2: one container could slow the whole host
 
@@ -64,9 +66,13 @@ avalon runs most lucos services on 7.8 GB of memory and one spinning disk. When 
 
 ### Stage 3: the alerts pointed at the victims
 
-All 11 alerts were for services that had become slow. None pointed to memory, swap or lucos_monitoring, and all had cleared by 13:28:30 while the host was still overloaded.
+All 11 alerts were for services that had become slow. None pointed to memory, swap or lucos_monitoring, and all had cleared by 13:28:30 while the host was still overloaded. Earlier checks on host memory and swap were removed in April because of false alarms (lucas42/lucos_docker_health#72).
 
 Alert emails did get through: the mail log shows 22 sent, matching the 11 alerts and 11 recoveries exactly.
+
+### Stage 4: an open dashboard didn't recover after the restart
+
+A tab that was open during the restart got a 502 when it tried to reconnect. Browsers don't retry a live stream after an error response, so it stopped updating. It made no more stream requests before the page was next loaded at 13:43. The page doesn't say when its connection is lost: statuses look current until their data is more than 5 minutes old.
 
 ---
 
@@ -83,8 +89,11 @@ Alert emails did get through: the mail log shows 22 sent, matching the 11 alerts
 | Action | Issue / PR | Status |
 |---|---|---|
 | Send each dashboard tab only the newest update, share one copy between tabs, and disconnect tabs that stop reading. Tested locally: 20 stalled tabs peak at 33 MB | lucas42/lucos_monitoring#355 | Open |
-
-**Considered and not filed:** a memory limit on the lucos_monitoring container. It would have confined this to one restart, but the fix above removes the known cause, and a limit set too low would restart monitoring during a real incident.
+| Make the dashboard reconnect by itself after an error response | lucas42/lucos_monitoring#355 | Open |
+| Limit lucos_monitoring to 1 GB of memory, including swap | lucas42/lucos_monitoring#355 | Open |
+| Decide whether the dashboard should say when it has lost its connection | lucas42/lucos_monitoring#356 | Open |
+| Alert when avalon spends sustained time stalled on memory | lucas42/lucos_docker_health#147 | Open |
+| Add "what limits this queue when the reader is slow or stops?" to code review checks | lucos_claude_config commit 1a90d0e | Done |
 
 ---
 
