@@ -1,0 +1,69 @@
+name: Check lucos_monitoring
+on:
+  schedule:
+    # Avoids the start of the hour, when scheduled workflows are most often delayed
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_failure:
+        description: Act as though the check failed, to test the alert
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - monitoring-check/**
+      - .github/workflows/check-monitoring.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover monitoring-check
+
+  check:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    # One at a time, so that two runs can't both open an issue
+    concurrency: check-monitoring
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check, and open or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_FAILURE: ${{ inputs.force_failure }}
+          ISSUES: repos/${{ github.repository }}/issues
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: lucos_monitoring is down or missing checks
+        run: |
+          failed=false
+          if [ "$FORCE_FAILURE" = true ]; then
+            failed=true
+            problems="- **This is a test:** the failure was forced by hand"
+          else
+            problems=$(python3 monitoring-check/check.py) || failed=true
+          fi
+          # Only issues opened by this workflow's token count, as anyone can open one with the same title
+          open_issue=$(gh api "$ISSUES?state=open&per_page=100&creator=github-actions%5Bbot%5D" --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+
+          if [ "$failed" = true ] && [ -n "$open_issue" ]; then
+            echo "Issue $open_issue is already open"
+          elif [ "$failed" = true ]; then
+            gh api "$ISSUES" --jq .html_url -f title="$TITLE" -f 'assignees[]=lucas42' -f body="The check of https://monitoring.l42.eu from outside avalon has failed, @lucas42:
+
+          ${problems:-- The check itself crashed}
+
+          Other alerts may not be getting through. [This run]($RUN_URL) has the details. This issue closes by itself once the check passes."
+          elif [ -n "$open_issue" ]; then
+            gh api "$ISSUES/$open_issue/comments" --silent -f body="[The check has passed again]($RUN_URL), so I'm closing this."
+            gh api "$ISSUES/$open_issue" --method PATCH --silent -f state=closed -f state_reason=completed
+            echo "Closed issue $open_issue"
+          fi
