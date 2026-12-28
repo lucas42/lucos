@@ -28,4 +28,5 @@ This is an incomplete list of lucos services:
 ## Documentation
 * Architecture Decision Records: [`docs/adr/`](docs/adr/)
 * Incident reports: [`docs/incidents/`](docs/incidents/)
+* External check of lucos_monitoring: [`monitoring-check/`](monitoring-check/)
 * Issue workflow and labels: [`docs/`](docs/)

@@ -1,0 +1,251 @@
+lucos_aithne:
+    additionalReviewers:
+        - lucos-security
+    domain: aithne.l42.eu
+    http_port: 8039
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_arachne:
+    domain: arachne.l42.eu
+    http_port: 8033
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_backups:
+    additionalReviewers:
+        - lucos-site-reliability
+    domain: backups.l42.eu
+    http_port: 8027
+    hosts:
+        - avalon
+lucos_campaigns:
+    domain: campaigns.l42.eu
+    http_port: 8041
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_configy:
+    additionalReviewers:
+        - lucos-security
+        - lucos-site-reliability
+    domain: configy.l42.eu
+    http_port: 8034
+    hosts:
+        - avalon
+lucos_contacts:
+    domain: contacts.l42.eu
+    http_port: 8013
+    hosts:
+        - avalon
+lucos_contacts_googlesync_import:
+    hosts:
+        - avalon
+lucos_creds:
+    additionalReviewers:
+        - lucos-security
+    domain: creds.l42.eu
+    http_port: 8031
+    hosts:
+        - avalon
+    public_ports:
+        - { port: 2202, protocol: tcp, purpose: "SSH endpoint for creds read/write" }
+lucos_deploy_orb:
+    additionalReviewers:
+        - lucos-site-reliability
+lucos_dns:
+    additionalReviewers:
+        - lucos-site-reliability
+    domain: dns.l42.eu
+    hosts:
+        - avalon
+    public_ports:
+        - { port: 53, protocol: tcp, purpose: "DNS (TCP fallback)" }
+        - { port: 53, protocol: udp, purpose: "DNS (primary)" }
+lucos_dns_secondary:
+    additionalReviewers:
+        - lucos-site-reliability
+    domain: dns2.l42.eu
+    hosts:
+        - xwing
+    public_ports:
+        - { port: 53, protocol: tcp, purpose: "DNS (TCP fallback)" }
+        - { port: 53, protocol: udp, purpose: "DNS (secondary)" }
+lucos_docker_health:
+    additionalReviewers:
+        - lucos-site-reliability
+    unsupervisedAgentCode: true
+    hosts:
+        - avalon
+        - salvare
+        - xwing
+lucos_docker_mirror:
+    domain: docker.l42.eu
+    http_port: 8038
+    unsupervisedAgentCode: true
+    hosts:
+        - avalon
+lucos_eolas:
+    domain: eolas.l42.eu
+    http_port: 8032
+    hosts:
+        - avalon
+lucos_firewall:
+    additionalReviewers:
+        - lucos-security
+    hosts:
+        - avalon
+        - salvare
+        - xwing
+lucos_images:
+    domain: images.l42.eu
+    http_port: 8042
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_locations:
+    domain: locations.l42.eu
+    http_port: 8028
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+    public_ports:
+        - { port: 8883, protocol: tcp, purpose: "MQTT — anonymous-disabled, TLS + password" }
+lucos_loganne:
+    domain: loganne.l42.eu
+    http_port: 8019
+    hosts:
+        - avalon
+lucos_mail:
+    domain: mail.l42.eu
+    http_port: 8022
+    hosts:
+        - avalon
+    public_ports:
+        - { port: 25, protocol: tcp, purpose: "SMTP inbound" }
+lucos_media_import:
+    hosts:
+        - xwing
+lucos_media_linuxplayer:
+    hosts:
+        - xwing
+        - salvare
+lucos_media_manager:
+    domain: ceol.l42.eu
+    http_port: 8001
+    hosts:
+        - avalon
+lucos_media_metadata_api:
+    domain: media-api.l42.eu
+    http_port: 3002
+    hosts:
+        - avalon
+lucos_media_metadata_manager:
+    domain: media-metadata.l42.eu
+    http_port: 8020
+    hosts:
+        - avalon
+lucos_media_seinn:
+    domain: seinn.l42.eu
+    http_port: 3001
+    hosts:
+        - avalon
+lucos_media_weightings:
+    domain: media-weighting.l42.eu
+    http_port: 8023
+    hosts:
+        - avalon
+lucos_monitoring:
+    additionalReviewers:
+        - lucos-site-reliability
+    domain: monitoring.l42.eu
+    http_port: 8015
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_notes:
+    domain: notes.l42.eu
+    http_port: 8004
+    hosts:
+        - avalon
+lucos_photos:
+    domain: photos.l42.eu
+    http_port: 8036
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_photos_android:
+    unsupervisedAgentCode: true
+lucos_private:
+    domain: private.l42.eu
+    http_port: 8016
+    hosts:
+        - xwing
+lucos_repos:
+    domain: repos.l42.eu
+    http_port: 8030
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_root:
+    domain: l42.eu
+    http_port: 8003
+    hosts:
+        - avalon
+lucos_router:
+    additionalReviewers:
+        - lucos-site-reliability
+    hosts:
+        - avalon
+        - xwing
+    public_ports:
+        - { port: 80,  protocol: tcp, purpose: "HTTP (Let's Encrypt + redirect to HTTPS)" }
+        - { port: 443, protocol: tcp, purpose: "HTTPS — TLS termination + domain routing" }
+lucos_scenes:
+    domain: scenes.l42.eu
+    http_port: 8026
+    hosts:
+        - avalon
+lucos_schedule_tracker:
+    domain: schedule-tracker.l42.eu
+    http_port: 8024
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lucos_static_media:
+    domain: staticmedia.l42.eu
+    http_port: 8017
+    hosts:
+        - xwing
+lucos_time:
+    domain: am.l42.eu
+    http_port: 8008
+    hosts:
+        - avalon
+lucos_worlds:
+    domain: worlds.l42.eu
+    http_port: 8040
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lukeblaney_blog:
+    domain: blog.lukeblaney.co.uk
+    http_port: 8037
+    hosts:
+        - avalon
+    unsupervisedAgentCode: true
+lukeblaney_co_uk:
+    domain: lukeblaney.co.uk
+    http_port: 8025
+    hosts:
+        - avalon
+semweb:
+    domain: semweb.lukeblaney.co.uk
+    http_port: 8029
+    hosts:
+        - avalon
+tfluke:
+    domain: app.tfluke.uk
+    http_port: 3000
+    hosts:
+        - avalon
