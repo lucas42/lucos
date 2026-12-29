@@ -14,7 +14,7 @@ Source issue: lucas42/lucos#359
 
 ## Summary
 
-Two services let people in without valid credentials. On lucos_eolas, a request with an unexpected type of `Authorization` header skipped the API key check, so anyone could read its data or create records. On lucos_contacts, an old route called `/identify` had no login, and could be used to work out people's contact details.
+Two services let people in without valid credentials. On lucos_eolas, a request with an unexpected type of `Authorization` header skipped the API key check, so anyone could read its data or create records. That data is mostly general reference data, such as places, languages and festivals, but it also includes personal notes, some of which name people. On lucos_contacts, an old route called `/identify` had no login, and could be used to work out people's contact details.
 
 Both were found and fixed on 2026-12-29, within about 20 minutes.
 
@@ -47,7 +47,7 @@ Both were found and fixed on 2026-12-29, within about 20 minutes.
 
 The code checked the key if the `Authorization` header's type was `Bearer` or `key`. For any other type, it did nothing and carried on to the page. It should have refused.
 
-Every route using this check was affected: reading single records, lists of records or the whole dataset, and creating new records. This check doesn't cover editing or deleting.
+Every route using this check was affected: reading single records, lists of records or the whole dataset, and creating new records. Editing and deleting go through eolas' admin pages, which have a separate login and weren't affected.
 
 ### contacts: a forgotten route with no login
 
@@ -61,7 +61,7 @@ We found nothing in lucos that still used it, so the fix was to remove it.
 
 - **Reviews look at what changed.** Nobody had gone through all of a service's routes and asked who can use each one.
 - **When a review did spot the eolas gap, nothing came of it.** It was described as pre-existing and possibly worth a separate issue, but none was raised. The test was renamed to say that unknown types "pass through", so the gap then had a passing test.
-- **A later review was wrong about it.** When the CSRF protection was removed, both reviews said that nothing could get past the key check. One had listed what happens in each case, but missed the case of an unknown type.
+- **Later reviews were wrong about it.** When the CSRF protection was removed, both reviews said that nothing could get past the key check. One had listed what happens in each case, but missed the case of an unknown type.
 - **Automated scanning didn't report either.** CodeQL runs on both repos, but doesn't know which routes are meant to be protected.
 
 ### Was either used?
@@ -98,4 +98,4 @@ Both fixes worked first time. Two dates in the first write-up (lucas42/lucos#359
 [ ] No — nothing in this report has been redacted.
 [x] Yes — see note below.
 
-This was a security incident involving personal contact details. The report leaves out example requests and the contents of the logs. No credentials were exposed.
+This was a security incident involving personal data: contact details in lucos_contacts, and personal notes in lucos_eolas. The report leaves out example requests, the contents of the logs and any of that data. No credentials were exposed.
