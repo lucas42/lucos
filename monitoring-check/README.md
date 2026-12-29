@@ -1,6 +1,6 @@
 # Checking lucos_monitoring from outside avalon
 
-If lucos_monitoring breaks, it can't tell anyone.  So [a GitHub workflow](../.github/workflows/check-monitoring.yml) runs `check.py` every 15 minutes.  If three attempts in a row fail, it opens an issue in this repo and assigns it to lucas42.  The next passing run closes that issue.
+If lucos_monitoring breaks, it can't tell anyone.  So [a GitHub workflow](../.github/workflows/check-monitoring.yml) runs `check.py` on a schedule.  If three attempts in a row fail, it opens an issue in this repo and assigns it to lucas42.  The next passing run closes that issue.
 
 The check fails if any of these is true:
 
@@ -9,7 +9,7 @@ The check fails if any of these is true:
 * There are no `circleci` checks, no scheduled job checks, or no `fetch-info` checks
 * More than half of the `fetch-info` checks aren't healthy
 
-GitHub can run scheduled workflows late, or skip them, so this isn't a fast alarm.
+**This isn't a fast alarm.**  The schedule is every 15 minutes, but GitHub starts very few of those runs.  On the first night there was only one in nearly 13 hours.  See [the figures and options](https://github.com/lucas42/lucos/issues/342#issuecomment-8179793822).
 
 ## Testing
 
