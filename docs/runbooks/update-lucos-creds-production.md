@@ -40,7 +40,17 @@ Find the [most recent pipeline on `main`](https://app.circleci.com/pipelines/git
 - **is from before the bad release,** if that's the problem
 - **is from 2026-12-28 02:04 UTC or later.** Older ones would deploy the newest release instead of their own, so you'd get the bad one again. Releases from before 2026-12-20 also can't start properly with only `PORT`, as the UI and configy sync needed SSH keys from the settings.
 
-**If there isn't one, don't use an older pipeline.** There's no tested way to recover from that. The closest is to do by hand what the deploy job does: check out the release's tag, then run `docker compose up -d --no-build` against avalon with `PORT` and `VERSION` set. That only works for v1.3.260 or later, for the same reason as above.
+**If there isn't one, don't use an older pipeline.** There's no tested way to recover from that. The closest is to do by hand what the deploy job does, with v1.3.260 or later:
+
+```bash
+# Use a fresh clone: an existing checkout may have a development .env, which would reach production
+git clone --branch vX.Y.Z https://github.com/lucas42/lucos_creds.git /tmp/lucos_creds_recovery
+cd /tmp/lucos_creds_recovery
+DOCKER_HOST=ssh://avalon.s.l42.eu COMPOSE_PROJECT_NAME=lucos_creds PORT=8031 VERSION=X.Y.Z \
+  docker compose up -d --no-build --wait
+```
+
+`COMPOSE_PROJECT_NAME` matters: without it, lucos_creds would start with new, empty volumes. If this works, skip steps 3 to 5.
 
 CircleCI also deletes old pipelines. On 2027-01-02, the oldest one still there was about 90 days old.
 
