@@ -38,8 +38,11 @@ Find the [most recent pipeline on `main`](https://app.circleci.com/pipelines/git
 
 - **built and deployed successfully**
 - **is from before the bad release,** if that's the problem
+- **is from 2026-12-28 02:04 UTC or later.** Older ones would deploy the newest release instead of their own, so you'd get the bad one again. Releases from before 2026-12-20 also can't start properly with only `PORT`, as the UI and configy sync needed SSH keys from the settings.
 
-CircleCI deletes old pipelines. On 2027-01-02, the oldest one still there was about 90 days old.
+**If there isn't one, don't use an older pipeline.** There's no tested way to recover from that. The closest is to do by hand what the deploy job does: check out the release's tag, then run `docker compose up -d --no-build` against avalon with `PORT` and `VERSION` set. That only works for v1.3.260 or later, for the same reason as above.
+
+CircleCI also deletes old pipelines. On 2027-01-02, the oldest one still there was about 90 days old.
 
 ### 3. Tell the deploy not to fetch its settings
 
@@ -70,7 +73,7 @@ curl -X POST \
 
 **The workflow may be marked as failed even though the deploy worked.** Sending the event to Loganne fails if Loganne is down, or if lucos_creds doesn't have its data back yet. What matters is that:
 
-- the job's `Deploying version:` line shows the version you wanted
+- the job's `Deploying version:` line shows the version you wanted. If not, go back to step 2 and choose another pipeline
 - the "Deploy using docker compose" step passed
 - https://creds.l42.eu/_info answers, if the router is up
 
@@ -93,7 +96,7 @@ Restore the `lucos_creds_store` volume using the [restore runbook](https://githu
 Rerun the same deploy job as in step 4. It now fetches its settings from the running lucos_creds. Then check that all three containers are healthy and have their settings back. This prints only the names:
 
 ```bash
-ssh avalon.s.l42.eu 'for c in lucos_creds lucos_creds_ui lucos_creds_configy_sync; do docker inspect -f "{{.Name}} {{.State.Health.Status}}" $c; docker inspect -f "{{range .Config.Env}}{{println .}}{{end}}" $c | cut -d= -f1; done'
+ssh avalon.s.l42.eu 'for c in lucos_creds lucos_creds_ui lucos_creds_configy_sync; do docker inspect -f "{{.Name}} {{.State.Health.Status}}{{range .Config.Env}} {{index (split . \"=\") 0}}{{end}}" $c; done'
 ```
 
 Compare them with the `environment` sections of lucos_creds's [`docker-compose.yml`](https://github.com/lucas42/lucos_creds/blob/main/docker-compose.yml). Optional settings, such as `DEBUG`, may be missing.
