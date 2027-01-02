@@ -103,7 +103,15 @@ Restore the `lucos_creds_store` volume using the [restore runbook](https://githu
 
 ### 7. Deploy again, to get its full settings
 
-Rerun the same deploy job as in step 4. It now fetches its settings from the running lucos_creds. Then check that all three containers are healthy and have their settings back. This prints only the names:
+How depends on what you did earlier:
+
+- **If you reran a deploy job,** rerun the same one, as in step 4.
+- **If you deployed by hand after a bad release,** revert the change that caused it. Merging that deploys lucos_creds.
+- **If you deployed by hand for any other reason,** trigger a pipeline on `main`, as in [Changing one of lucos_creds's own settings](#changing-one-of-lucos_credss-own-settings).
+
+Each of these fetches the settings from the running lucos_creds. Don't start until step 6 is done, as builds and deploys need its data.
+
+Then check that all three containers are healthy and have their settings back. This prints only the names:
 
 ```bash
 ssh avalon.s.l42.eu 'for c in lucos_creds lucos_creds_ui lucos_creds_configy_sync; do docker inspect -f "{{.Name}} {{.State.Health.Status}}{{range .Config.Env}} {{index (split . \"=\") 0}}{{end}}" $c; done'
@@ -113,7 +121,7 @@ Compare them with the `environment` sections of lucos_creds's [`docker-compose.y
 
 ### 8. Then everything else
 
-- **After a bad release,** revert the change that caused it. Until then, the next merge to lucos_creds will deploy it again.
+- **After a bad release,** revert the change that caused it, if you haven't already. Until then, the next merge to lucos_creds will deploy it again.
 - **After losing a host,** restore the rest in the usual order: `lucos_configy`, `lucos_dns`, `lucos_router`, `lucos_firewall`, then everything else.
 
 ### What's been tested
